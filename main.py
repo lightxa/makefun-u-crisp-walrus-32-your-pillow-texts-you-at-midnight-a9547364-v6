@@ -1,53 +1,39 @@
-"""Write the pillow's midnight text as a single validated line.
-
-The entry is a fixed, deterministic string. Running this module writes
-it, followed by one newline, to ``entry.txt`` inside the directory named
-by the ``MAKEFUN_OUTPUT_DIR`` environment variable, falling back to
-``/output`` when that variable is not set.
-"""
-
+#!/usr/bin/env python3
+"""Write the pillow midnight text entry to the output file."""
 import os
 from pathlib import Path
 
 ENTRY = (
     "one more kick to the floor and i'm telling the rug "
-    "every secret you've whispered into me"
+    "every secret you've whispered into me."
 )
-MAX_ENTRY_LENGTH = 140
-OUTPUT_FILENAME = "entry.txt"
-DEFAULT_OUTPUT_DIR = "/output"
+MAX_CHARS = 140
+ENCODING = "utf-8"
 
 
-def validate_entry(text: str) -> str:
-    """Return ``text`` unchanged, or raise if it breaks the entry rules.
-
-    A valid entry is non-empty, occupies exactly one line, and is at
-    most ``MAX_ENTRY_LENGTH`` characters long.
-    """
-    if not text:
+def validate(text: str) -> str:
+    """Return the entry after checking the one line gate."""
+    cleaned = text.strip()
+    if not cleaned:
         raise ValueError("entry must not be empty")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    if len(text) > MAX_ENTRY_LENGTH:
-        raise ValueError(
-            f"entry is {len(text)} characters, over the "
-            f"{MAX_ENTRY_LENGTH} character limit"
-        )
-    return text
+    if "\n" in cleaned:
+        raise ValueError("entry must be exactly one line")
+    if len(cleaned) > MAX_CHARS:
+        raise ValueError("entry exceeds the character limit")
+    return cleaned
 
 
 def output_path() -> Path:
-    """Resolve where ``entry.txt`` should be written."""
-    directory = os.environ.get("MAKEFUN_OUTPUT_DIR") or DEFAULT_OUTPUT_DIR
-    return Path(directory) / OUTPUT_FILENAME
+    """Resolve the entry file from the environment or the default."""
+    base = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    return Path(base) / "entry.txt"
 
 
 def main() -> None:
     """Validate the entry and write it with a trailing newline."""
-    entry = validate_entry(ENTRY)
-    destination = output_path()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(entry + "\n", encoding="utf-8")
+    target = output_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(validate(ENTRY) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
